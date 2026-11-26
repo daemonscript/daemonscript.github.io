@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101820">
+  <title>MusicQuiz — DaeMonScript Gaming</title>
+  <style>
+    :root { --bg:#101820; --panel:#18232e; --panel2:#202e3b; --line:#2c3d4b; --text:#edf3f8; --muted:#96aab8; --purple:#8b78ff; --cyan:#75c8ed; }
+    * { box-sizing:border-box }
+    body { margin:0; min-height:100vh; background:radial-gradient(circle at 50% -20%,#31536a 0,transparent 520px),var(--bg); color:var(--text); font-family:Inter,"Segoe UI",Arial,sans-serif }
+    .topbar { height:54px; display:flex; align-items:center; gap:16px; padding:0 clamp(12px,3vw,36px); background:rgba(8,12,22,.96); border-bottom:1px solid var(--line); }
+    .brand { display:flex; align-items:center; gap:9px; color:#f5f7ff; text-decoration:none; font-weight:900; letter-spacing:.12em; }
+    .mark { width:25px; height:25px; display:grid; place-items:center; background:var(--purple); color:#090b13; }
+    .crumb { color:#7f8ba5; margin-left:auto; }
+    .back { color:#c5baff; text-decoration:none; border:1px solid #343c55; padding:9px 12px; }
+    main { min-height:calc(100vh - 54px); display:grid; place-items:center; padding:24px 14px 64px }
+    .quiz { width:min(760px,100%) }
+    .card { background:rgba(24,35,46,.96); border:1px solid var(--line); box-shadow:0 18px 50px #0007; overflow:hidden }
+    .hud { height:72px; display:flex; align-items:center; justify-content:space-between; gap:12px; padding:14px 18px; border-bottom:1px solid var(--line) }
+    .hud-label { color:var(--muted); font-size:11px; letter-spacing:.16em; font-weight:800 }
+    .hud-value { font-size:20px; font-weight:900 }
+    .timer-ring { width:58px; height:58px; border-radius:50%; display:grid; place-items:center; background:conic-gradient(var(--cyan) var(--progress,360deg),#344957 0); }
+    .timer-ring::before { content:""; position:absolute }
+    .timer { width:46px; height:46px; border-radius:50%; display:grid; place-items:center; background:#18232e; font-size:17px; font-weight:900 }
+    .progress { height:5px; background:#263744 }
+    .progress-fill { height:100%; width:0; background:linear-gradient(90deg,var(--purple),var(--cyan)); transition:.25s }
+    .question-wrap { padding:30px 26px 26px }
+    .question { min-height:86px; display:grid; place-items:center; text-align:center; font-size:clamp(21px,4vw,34px); line-height:1.25; font-weight:850 }
+    .answers { display:grid; grid-template-columns:1fr 1fr; gap:12px }
+    .answer { min-height:92px; border:0; color:#fff; padding:16px; display:flex; align-items:center; gap:12px; text-align:left; font:700 16px inherit; cursor:pointer; transition:.12s }
+    .answer:nth-child(1){background:#c95a65}.answer:nth-child(2){background:#4c78aa}.answer:nth-child(3){background:#b18a38}.answer:nth-child(4){background:#5d9d63}
+    .answer:hover:not(:disabled){filter:brightness(1.12); transform:translateY(-2px)}
+    .answer:disabled { cursor:default }
+    .answer.correct { outline:4px solid #d8fff0; box-shadow:0 0 22px #9fffb0 }
+    .answer.wrong { opacity:.48 }
+    .shape { width:38px; height:38px; flex:0 0 38px; display:grid; place-items:center; background:#ffffff1f; font-size:20px }
+    .overlay { position:fixed; inset:54px 0 0; z-index:20; display:grid; place-items:center; padding:20px; background:rgba(8,12,22,.92); backdrop-filter:blur(8px) }
+    .overlay.hidden { display:none }
+    .intro,.result { width:min(520px,100%); text-align:center }
+    .big-icon { font-size:68px }
+    h1 { margin:10px 0 8px; font-size:clamp(38px,8vw,64px); letter-spacing:-.04em }
+    .subtitle { color:var(--muted); line-height:1.7 }
+    .start,.again { border:0; padding:15px 30px; min-width:180px; background:var(--purple); color:#090b13; font-size:15px; font-weight:900; cursor:pointer }
+    .feedback { height:54px; display:grid; place-items:center; font-weight:900; color:var(--cyan) }
+    .result-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; margin:20px 0 }
+    .stat { background:var(--panel2); border:1px solid var(--line); padding:14px 8px }
+    .stat strong { display:block; font-size:25px }
+    .stat span { color:var(--muted); font-size:11px }
+    @media (max-width:560px){ .crumb{display:none}.answer{min-height:82px;font-size:14px}.question-wrap{padding:22px 14px 16px}.answers{gap:8px}.answer{padding:10px}.shape{width:32px;height:32px;flex-basis:32px}.hud{padding:12px}.topbar{gap:8px}.result-grid{gap:6px} }
+  </style>
+</head>
+<body>
+  <nav class="topbar"><a class="brand" href="/"><span class="mark">D</span> DAEMONSCRIPT</a><span class="crumb">QUIZZES / <strong>MusicQuiz</strong></span><a class="back" href="/games/">ALL GAMES</a></nav>
+  <main>
+    <div class="quiz">
+      <div class="card">
+        <div class="hud">
+          <div><div class="hud-label">QUESTION</div><div class="hud-value"><span id="questionNo">1</span>/10</div></div>
+          <div><div class="hud-label">SCORE</div><div class="hud-value" id="score">0</div></div>
+          <div class="timer-ring" id="timerRing"><div class="timer" id="timer">20</div></div>
+        </div>
+        <div class="progress"><div class="progress-fill" id="progress"></div></div>
+        <div class="question-wrap">
+          <div class="question" id="question"></div>
+          <div class="answers" id="answers"></div>
+        </div>
+        <div class="feedback" id="feedback"></div>
+      </div>
+    </div>
+  </main>
+  <div class="overlay" id="intro">
+    <div class="intro"><div class="big-icon">♫</div><h1>MusicQuiz</h1><p class="subtitle">Test your music knowledge.<br>Answer 10 questions before time runs out.</p><button class="start" id="start">START QUIZ</button></div>
+  </div>
+  <div class="overlay hidden" id="result">
+    <div class="result"><div class="big-icon" id="resultIcon">🏆</div><h1>Finished!</h1><div class="result-grid"><div class="stat"><strong id="finalScore">0</strong><span>POINTS</span></div><div class="stat"><strong id="correctCount">0</strong><span>CORRECT</span></div><div class="stat"><strong id="accuracy">0%</strong><span>ACCURACY</span></div></div><button class="again" id="again">PLAY AGAIN</button></div>
+  </div>
+<script>
+const questions = [
+  {q:"Which band recorded 'Bohemian Rhapsody'?",a:["The Beatles","Queen","Led Zeppelin","Pink Floyd"],c:1},
+  {q:"How many strings does a standard guitar have?",a:["4","5","6","8"],c:2},
+  {q:"Which singer is known as the 'King of Pop'?",a:["Elvis Presley","Prince","Michael Jackson","Justin Timberlake"],c:2},
+  {q:"What is the highest male singing voice?",a:["Bass","Baritone","Tenor","Falsetto"],c:2},
+  {q:"Which instrument has 88 keys in a standard model?",a:["Piano","Accordion","Organ","Synthesizer"],c:0},
+  {q:"Which city is famous as the birthplace of grunge?",a:["Seattle","Detroit","Austin","Chicago"],c:0},
+  {q:"Which of these is a musical note?",a:["Mi","Pi","Xi","Qi"],c:0},
+  {q:"Who composed 'The Four Seasons'?",a:["Mozart","Beethoven","Vivaldi","Bach"],c:2},
+  {q:"What does DJ stand for?",a:["Digital Jockey","Disc Jockey","Dance Judge","Disc Judge"],c:1},
+  {q:"Which artist released 'Blinding Lights'?",a:["The Weeknd","Drake","Bruno Mars","Harry Styles"],c:0}
+];
+let index=0, score=0, correct=0, time=20, timerId=null, locked=false;
+const el=id=>document.getElementById(id);
+const shapes=["▲","◆","●","■"];
+function start(){ index=0;score=0;correct=0;el("intro").classList.add("hidden");el("result").classList.add("hidden");show(); }
+function show(){ locked=false;time=20;updateTimer();el("questionNo").textContent=index+1;el("score").textContent=score;el("progress").style.width=((index/questions.length)*100)+"%";el("feedback").textContent="";const item=questions[index];el("question").textContent=item.q;el("answers").innerHTML="";item.a.forEach((text,i)=>{const b=document.createElement("button");b.className="answer";b.innerHTML='<span class="shape">'+shapes[i]+'</span><span>'+text+'</span>';b.onclick=()=>answer(i,b);el("answers").appendChild(b)});timerId=setInterval(tick,1000)}
+function tick(){time--;updateTimer();if(time<=0)answer(-1,null)}
+function updateTimer(){el("timer").textContent=time;el("timerRing").style.setProperty("--progress",(time/20*360)+"deg")}
+function answer(choice,button){ if(locked)return;locked=true;clearInterval(timerId);const item=questions[index];[...el("answers").children].forEach((b,i)=>{b.disabled=true;if(i===item.c)b.classList.add("correct");else if(i===choice)b.classList.add("wrong")});if(choice===item.c){correct++;const gained=500+time*25;score+=gained;el("feedback").textContent="Correct! +"+gained}else el("feedback").textContent=choice<0?"Time's up!":"That answer was wrong";el("score").textContent=score;setTimeout(()=>{index++;if(index<questions.length)show();else finish()},1300)}
+function finish(){el("progress").style.width="100%";el("finalScore").textContent=score;el("correctCount").textContent=correct+"/10";el("accuracy").textContent=(correct*10)+"%";el("resultIcon").textContent=correct>=8?"🏆":correct>=5?"🎵":"🎧";el("result").classList.remove("hidden")}
+el("start").onclick=start;el("again").onclick=start;
+</script>
+</body>
+</html>
